@@ -417,3 +417,7 @@ body {
   color: #cbd2dd;
   font-weight: 600;
 }
+
+.rules-card {
+  margin-top: 12px;
+}
