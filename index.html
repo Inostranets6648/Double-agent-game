@@ -34,15 +34,19 @@
     </header>
 
     <!-- Панель PvP -->
-    <section id="pvp-panel" class="card pvp-panel hidden">
-      <div class="pvp-row">
-        <span id="pvp-status" class="pvp-status">Инициализация канала...</span>
-        <div id="pvp-link-box" class="link-box hidden">
-          <input id="pvp-link" type="text" readonly />
-          <button id="btn-copy-link" class="btn btn-accent">Копировать</button>
-        </div>
-      </div>
-    </section>
+<section id="pvp-panel" class="card pvp-panel hidden">
+  <div class="pvp-row">
+    <span id="pvp-status" class="pvp-status">Инициализация канала...</span>
+    <div class="room-input-box">
+      <input id="pvp-room-input" type="text" placeholder="Код комнаты" />
+      <button id="btn-join-room" class="btn">Войти</button>
+    </div>
+    <div id="pvp-link-box" class="link-box hidden">
+      <input id="pvp-link" type="text" readonly />
+      <button id="btn-copy-link" class="btn btn-accent">Копировать</button>
+    </div>
+  </div>
+</section>
 
     <!-- Панель управления ходом / расстановкой -->
     <section class="card command-bar">
