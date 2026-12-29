@@ -487,8 +487,7 @@ function runBotTurn() {
 
 function handleNetMessage(msg) {
   if (msg.type === "CONNECTED") {
-    state.matchIndex = 0;
-    resetMatch(true);
+    addLog("Соперник подключился к комнате.", "log-info");
   } else if (msg.type === "READY") {
     state.enemyReady = true;
     tryStartPvP();
@@ -557,7 +556,11 @@ function tryStartPvP() {
   const iGoFirst = (state.matchIndex % 2 === 0) ? state.net.isHost : !state.net.isHost;
   state.matchIndex++;
   if (iGoFirst) startMyTurn();
-  else { state.myTurn = false; setStatus("Игра началась! Ход соперника.", "waiting"); renderAll(); }
+  else {
+    state.myTurn = false;
+    setStatus("Игра началась! Ход соперника.", "waiting");
+    renderAll();
+  }
 }
 
 function finishGame(won) {
