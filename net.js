@@ -1,5 +1,13 @@
-const TRYSTERO_URL = "https://esm.sh/trystero@0.20.1/nostr";
+const TRYSTERO_URL = "https://esm.sh/trystero@0.20.1/mqtt";
 const APP_ID = "double-agent-6x6-pvp";
+
+const RTC_CONFIG = {
+  iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    { urls: "stun:stun.cloudflare.com:3478" },
+  ],
+};
 
 class PeerSession {
   constructor(onStatus, onMessage) {
@@ -27,7 +35,7 @@ class PeerSession {
 
     try {
       const { joinRoom } = await import(TRYSTERO_URL);
-      this.room = joinRoom({ appId: APP_ID }, roomId);
+      this.room = joinRoom({ appId: APP_ID, rtcConfig: RTC_CONFIG }, roomId);
 
       const [sendMsg, getMsg] = this.room.makeAction("game");
       this.sendAction = sendMsg;
@@ -40,7 +48,7 @@ class PeerSession {
       }
 
       this.room.onPeerJoin((id) => {
-        if (this.peerId) return; // В комнате только двое
+        if (this.peerId) return;
         this.peerId = id;
         this.onStatus("Соперник подключён! Расставьте фигуры и нажмите «В бой».", null);
         this.onMessage({ type: "CONNECTED" });
@@ -57,8 +65,8 @@ class PeerSession {
         if (id === this.peerId) this.onMessage(data);
       });
     } catch (err) {
-      console.error(err);
-      this.onStatus("Не удалось подключиться к сети. Попробуйте обновить страницу.", null);
+      console.error("[PvP Error]", err);
+      this.onStatus("Ошибка подключения к сети (подробности в F12 → Console).", null);
     }
   }
 
