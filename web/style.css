@@ -392,3 +392,28 @@ body {
 .cell.relocate-target:hover {
   background: rgba(78, 173, 122, 0.28);
 }
+
+/* Блок правил */
+.rules-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+@media (max-width: 720px) {
+  .rules-grid { grid-template-columns: 1fr; gap: 10px; }
+}
+.rule-item strong {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.rule-item p {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.rule-item b {
+  color: #cbd2dd;
+  font-weight: 600;
+}
