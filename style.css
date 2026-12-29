@@ -421,3 +421,15 @@ body {
 .rules-card {
   margin-top: 12px;
 }
+
+.room-input-box { display: flex; gap: 6px; align-items: center; }
+.room-input-box input {
+  width: 175px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
