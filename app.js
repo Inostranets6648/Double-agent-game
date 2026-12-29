@@ -486,14 +486,13 @@ function runBotTurn() {
 }
 
 function handleNetMessage(msg) {
-  } else if (msg.type === "REMATCH") {
-    if (state.phase !== "SETUP") {
-      resetMatch(true);
-      addLog("Соперник начал новую партию.", "log-info");
-    }
-  }
-  else if (msg.type === "READY") { state.enemyReady = true; tryStartPvP(); }
-  else if (msg.type === "SCAN") {
+  if (msg.type === "CONNECTED") {
+    state.matchIndex = 0;
+    resetMatch(true);
+  } else if (msg.type === "READY") {
+    state.enemyReady = true;
+    tryStartPvP();
+  } else if (msg.type === "SCAN") {
     const cells = scanCells(msg.r, msg.c);
     const count = cells.filter(i => i in state.myBoard).length;
     const label = `${fmt(msg.r * 6 + msg.c)}-${fmt((msg.r + 1) * 6 + msg.c + 1)}`;
@@ -501,8 +500,9 @@ function handleNetMessage(msg) {
     addLog(`[СОПЕРНИК] Скан ${label} → ${count}`, "log-info");
     state.net.send({ type: "SCAN_RESULT", r: msg.r, c: msg.c, count });
     startMyTurn();
-  } else if (msg.type === "SCAN_RESULT") applyMyScanResult(msg.r, msg.c, msg.count);
-  else if (msg.type === "SHOT") {
+  } else if (msg.type === "SCAN_RESULT") {
+    applyMyScanResult(msg.r, msg.c, msg.count);
+  } else if (msg.type === "SHOT") {
     const hit = state.myBoard[msg.idx] || ".";
     state.enemyShots[msg.idx] = hit;
     state.revealedMy.delete(msg.idx);
@@ -523,8 +523,9 @@ function handleNetMessage(msg) {
       addLog(`[СОПЕРНИК] Выстрел ${fmt(msg.idx)} — мимо.`);
       startMyTurn();
     }
-  } else if (msg.type === "SHOT_RESULT") applyMyShotResult(msg.idx, msg.hit);
-  else if (msg.type === "RELOCATE") {
+  } else if (msg.type === "SHOT_RESULT") {
+    applyMyShotResult(msg.idx, msg.hit);
+  } else if (msg.type === "RELOCATE") {
     state.revealedEnemy.clear();
     addLog("[СОПЕРНИК] Совершил манёвр (сдвинул фигуру на 1 клетку). Прошлые сканы и «?» могли сместиться!", "log-bad");
     startMyTurn();
@@ -543,6 +544,7 @@ function handleNetMessage(msg) {
       addLog("Соперник начал новую партию.", "log-info");
     }
   }
+}
 
 function tryStartPvP() {
   if (!state.myReady || !state.enemyReady) {
@@ -556,6 +558,7 @@ function tryStartPvP() {
   state.matchIndex++;
   if (iGoFirst) startMyTurn();
   else { state.myTurn = false; setStatus("Игра началась! Ход соперника.", "waiting"); renderAll(); }
+}
 
 function finishGame(won) {
   state.phase = "OVER";
