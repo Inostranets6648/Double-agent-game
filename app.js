@@ -41,6 +41,8 @@ const state = {
 
   myBasesFound: 0,
   enemyBasesFound: 0,
+
+  matchIndex: 0,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -484,7 +486,12 @@ function runBotTurn() {
 }
 
 function handleNetMessage(msg) {
-  if (msg.type === "CONNECTED") resetMatch(true);
+  } else if (msg.type === "REMATCH") {
+    if (state.phase !== "SETUP") {
+      resetMatch(true);
+      addLog("Соперник начал новую партию.", "log-info");
+    }
+  }
   else if (msg.type === "READY") { state.enemyReady = true; tryStartPvP(); }
   else if (msg.type === "SCAN") {
     const cells = scanCells(msg.r, msg.c);
@@ -531,10 +538,11 @@ function handleNetMessage(msg) {
     addLog("[СОПЕРНИК] Пропускает ход из-за Ловушки!", "log-good");
     startMyTurn();
   } else if (msg.type === "REMATCH") {
-    resetMatch(true);
-    addLog("Соперник начал новую партию.", "log-info");
+    if (state.phase !== "SETUP") {
+      resetMatch(true);
+      addLog("Соперник начал новую партию.", "log-info");
+    }
   }
-}
 
 function tryStartPvP() {
   if (!state.myReady || !state.enemyReady) {
@@ -544,9 +552,10 @@ function tryStartPvP() {
   state.phase = "PLAY";
   $("setup-controls").classList.add("hidden");
   $("battle-controls").classList.remove("hidden");
-  if (state.net.isHost) startMyTurn();
+  const iGoFirst = (state.matchIndex % 2 === 0) ? state.net.isHost : !state.net.isHost;
+  state.matchIndex++;
+  if (iGoFirst) startMyTurn();
   else { state.myTurn = false; setStatus("Игра началась! Ход соперника.", "waiting"); renderAll(); }
-}
 
 function finishGame(won) {
   state.phase = "OVER";
@@ -620,12 +629,28 @@ document.addEventListener("keydown", (e) => {
 });
 
 const startRematch = () => {
-  if (state.mode === "PVP" && state.net) state.net.send({ type: "REMATCH" });
+  if (state.mode === "PVP" && state.net && state.phase !== "SETUP") {
+    state.net.send({ type: "REMATCH" });
+  }
   resetMatch(state.mode === "PVP");
 };
 $("btn-new-game").addEventListener("click", startRematch);
 $("btn-modal-rematch").addEventListener("click", startRematch);
 $("btn-modal-close").addEventListener("click", () => $("result-modal").classList.add("hidden"));
+
+function enterPvpRoom(rawId) {
+  const roomId = (rawId || "").trim() || ("da-" + Math.random().toString(36).slice(2, 7));
+  state.mode = "PVP";
+  $("btn-mode-pvp").classList.add("active");
+  $("btn-mode-bot").classList.remove("active");
+  $("pvp-panel").classList.remove("hidden");
+  $("bot-difficulty").classList.add("hidden");
+  $("pvp-room-input").value = roomId;
+  history.replaceState(null, "", `?room=${encodeURIComponent(roomId)}`);
+  resetMatch(false);
+  state.net = new PeerSession(updatePvpStatus, handleNetMessage);
+  state.net.joinRoom(roomId);
+}
 
 $("btn-mode-bot").addEventListener("click", () => {
   state.mode = "BOT";
@@ -633,18 +658,14 @@ $("btn-mode-bot").addEventListener("click", () => {
   $("btn-mode-pvp").classList.remove("active");
   $("pvp-panel").classList.add("hidden");
   $("bot-difficulty").classList.remove("hidden");
+  history.replaceState(null, "", location.pathname);
   resetMatch(false);
 });
 
-$("btn-mode-pvp").addEventListener("click", () => {
-  state.mode = "PVP";
-  $("btn-mode-pvp").classList.add("active");
-  $("btn-mode-bot").classList.remove("active");
-  $("pvp-panel").classList.remove("hidden");
-  $("bot-difficulty").classList.add("hidden");
-  resetMatch(false);
-  state.net = new PeerSession(updatePvpStatus, handleNetMessage);
-  state.net.hostRoom();
+$("btn-mode-pvp").addEventListener("click", () => enterPvpRoom($("pvp-room-input").value));
+$("btn-join-room").addEventListener("click", () => enterPvpRoom($("pvp-room-input").value));
+$("pvp-room-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") enterPvpRoom($("pvp-room-input").value);
 });
 
 $("btn-copy-link").addEventListener("click", () => {
@@ -665,14 +686,7 @@ function updatePvpStatus(text, link) {
 
 const params = new URLSearchParams(location.search);
 if (params.has("room")) {
-  state.mode = "PVP";
-  $("btn-mode-pvp").classList.add("active");
-  $("btn-mode-bot").classList.remove("active");
-  $("pvp-panel").classList.remove("hidden");
-  $("bot-difficulty").classList.add("hidden");
-  resetMatch(false);
-  state.net = new PeerSession(updatePvpStatus, handleNetMessage);
-  state.net.joinRoom(params.get("room"));
+  enterPvpRoom(params.get("room"));
 } else {
   resetMatch(false);
 }
